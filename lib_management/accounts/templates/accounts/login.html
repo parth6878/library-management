@@ -1,0 +1,104 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Sign In — BookHive Library{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <!-- Decorative side strip -->
+            <div class="auth-side-art">
+                <div class="auth-art-inner">
+                    <div class="art-emoji">📖</div>
+                    <h3>Welcome Back</h3>
+                    <p>Your next great read is waiting.</p>
+                    <div class="art-quote">"A reader lives a thousand lives..."</div>
+                    <div class="art-features">
+                        <div class="art-feat">🍯 Warm Catalogue</div>
+                        <div class="art-feat">🛡️ Reliability Score</div>
+                        <div class="art-feat">💸 Smart Discounts</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Side -->
+            <div class="auth-form-side">
+                <div class="auth-header">
+                    <div class="auth-badge-icon">🔑</div>
+                    <h2>Sign In</h2>
+                    <p>Access your BookHive account and rentals.</p>
+                </div>
+
+                <form method="POST" class="auth-form" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="auth-error-box">
+                            {% for error in form.non_field_errors %}
+                                <span>⚠️ {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="auth-field-group">
+                        <label for="id_username">Username</label>
+                        <div class="auth-input-wrapper">
+                            <span class="auth-input-icon">👤</span>
+                            <input type="text" name="username" id="id_username"
+                                   class="auth-input {% if form.username.errors %}auth-input-error{% endif %}"
+                                   placeholder="Enter your username"
+                                   value="{{ form.username.value|default:'' }}"
+                                   autocomplete="username" required>
+                        </div>
+                        {% if form.username.errors %}
+                            <span class="auth-field-error">{{ form.username.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="auth-field-group">
+                        <label for="id_password">Password</label>
+                        <div class="auth-input-wrapper">
+                            <span class="auth-input-icon">🔒</span>
+                            <input type="password" name="password" id="id_password"
+                                   class="auth-input {% if form.password.errors %}auth-input-error{% endif %}"
+                                   placeholder="Enter your password"
+                                   autocomplete="current-password" required>
+                            <button type="button" class="auth-toggle-pass" onclick="togglePassword('id_password', this)">👁️</button>
+                        </div>
+                        {% if form.password.errors %}
+                            <span class="auth-field-error">{{ form.password.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+
+                    <button type="submit" class="btn-warm btn-warm-primary btn-warm-lg auth-submit-btn">
+                        Sign In to BookHive →
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    Don't have a library account?
+                    <a href="{% url 'signup' %}">Create one for free</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        btn.textContent = '👁️';
+    }
+}
+</script>
+{% endblock %}

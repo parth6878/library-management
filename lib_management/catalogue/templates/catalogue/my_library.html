@@ -1,0 +1,573 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}My Library — BookHive{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'catalogue/css/catalogue.css' %}">
+<style>
+/* My Library Page */
+.library-header {
+  background: linear-gradient(160deg, #F5ECE0 0%, #FAF6F0 100%);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 3rem 0 2rem;
+  margin-bottom: 2.5rem;
+}
+
+.library-hero-grid {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  gap: 2rem;
+  align-items: center;
+}
+
+.library-score-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  text-align: center;
+  min-width: 220px;
+  box-shadow: var(--shadow-md);
+  position: relative;
+  overflow: hidden;
+}
+
+.library-score-card::before {
+  content: '';
+  position: absolute;
+  top: 0; left: 0; right: 0;
+  height: 4px;
+  background: linear-gradient(90deg, #D97706, #C66900, #B84A2A);
+}
+
+.score-tier-badge {
+  display: inline-block;
+  padding: 0.3rem 0.9rem;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin-bottom: 0.6rem;
+}
+
+.tier-gold { background: #FEF3C7; color: #B45309; border: 1px solid #FDE68A; }
+.tier-silver { background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1; }
+.tier-bronze { background: var(--accent-primary-light); color: var(--accent-primary); border: 1px solid var(--accent-primary-border); }
+.tier-new { background: var(--bg-subtle); color: var(--text-muted); border: 1px solid var(--border-subtle); }
+
+.score-number {
+  font-family: var(--font-serif);
+  font-size: 3rem;
+  font-weight: 700;
+  color: var(--accent-primary);
+  line-height: 1;
+  margin: 0.5rem 0 0.25rem;
+}
+
+.score-label { font-size: 0.82rem; color: var(--text-muted); font-weight: 600; }
+.score-discount {
+  margin-top: 0.75rem;
+  padding: 0.4rem 0.75rem;
+  background: var(--status-success-bg);
+  color: var(--status-success);
+  border: 1px solid var(--status-success-border);
+  border-radius: var(--radius-sm);
+  font-size: 0.82rem;
+  font-weight: 700;
+}
+
+/* Tabs */
+.lib-tabs {
+  display: flex;
+  gap: 0.5rem;
+  border-bottom: 2px solid var(--border-subtle);
+  margin-bottom: 2rem;
+  overflow-x: auto;
+  padding-bottom: 0;
+}
+
+.lib-tab {
+  padding: 0.65rem 1.25rem;
+  font-size: 0.9rem;
+  font-weight: 700;
+  color: var(--text-muted);
+  border: none;
+  background: none;
+  cursor: pointer;
+  border-bottom: 2.5px solid transparent;
+  margin-bottom: -2px;
+  transition: all var(--transition-fast);
+  white-space: nowrap;
+  text-decoration: none;
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+}
+
+.lib-tab:hover { color: var(--accent-primary); }
+.lib-tab.active {
+  color: var(--accent-primary);
+  border-bottom-color: var(--accent-primary);
+}
+
+/* Rental Card */
+.rental-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  display: grid;
+  grid-template-columns: 80px 1fr auto;
+  gap: 1.25rem;
+  align-items: start;
+  transition: box-shadow var(--transition-fast);
+  margin-bottom: 1rem;
+}
+
+.rental-card:hover { box-shadow: var(--shadow-md); }
+
+.rental-cover {
+  width: 80px;
+  height: 110px;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: var(--shadow-sm);
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rental-cover img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  border-radius: 6px;
+}
+
+.rental-info h4 {
+  font-size: 1.05rem;
+  font-weight: 700;
+  margin-bottom: 0.25rem;
+}
+
+.rental-info h4 a { color: var(--text-main); }
+.rental-info h4 a:hover { color: var(--accent-primary); }
+
+.rental-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-top: 0.6rem;
+  font-size: 0.85rem;
+  color: var(--text-muted);
+}
+
+.rental-meta .meta-item {
+  display: flex;
+  align-items: center;
+  gap: 0.3rem;
+}
+
+.overdue-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.3rem;
+  padding: 0.25rem 0.65rem;
+  background: var(--status-danger-bg);
+  color: var(--status-danger);
+  border: 1px solid #FECACA;
+  border-radius: var(--radius-full);
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.section-empty {
+  text-align: center;
+  padding: 3rem 2rem;
+  background: var(--bg-surface-elevated);
+  border: 1px dashed var(--border-medium);
+  border-radius: var(--radius-lg);
+  color: var(--text-muted);
+}
+
+.section-empty .empty-icon { font-size: 2.5rem; margin-bottom: 0.75rem; }
+
+/* Wishlist grid */
+.wishlist-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
+  gap: 1.25rem;
+}
+
+.wishlist-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+  overflow: hidden;
+  transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+}
+
+.wishlist-card:hover {
+  transform: translateY(-4px);
+  box-shadow: var(--shadow-md);
+}
+
+.wishlist-cover {
+  height: 180px;
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  overflow: hidden;
+}
+
+.wishlist-cover img { width: 100%; height: 100%; object-fit: cover; }
+
+.wishlist-body { padding: 1rem; }
+.wishlist-title { font-size: 0.92rem; font-weight: 700; color: var(--text-main); margin-bottom: 0.25rem; }
+.wishlist-author { font-size: 0.8rem; color: var(--text-muted); margin-bottom: 0.65rem; }
+
+/* Discount tier progress */
+.tier-progress-section {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.tier-steps {
+  display: flex;
+  gap: 0;
+  margin-top: 1rem;
+  position: relative;
+}
+
+.tier-step {
+  flex: 1;
+  text-align: center;
+  padding: 0.75rem 0.5rem;
+  position: relative;
+}
+
+.tier-step-line {
+  position: absolute;
+  top: 1.4rem;
+  left: 50%;
+  right: -50%;
+  height: 3px;
+  background: var(--border-subtle);
+  z-index: 0;
+}
+
+.tier-step-line.filled { background: var(--accent-primary); }
+
+.tier-dot {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 2px solid var(--border-medium);
+  background: var(--bg-surface-elevated);
+  margin: 0 auto 0.5rem;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 0.75rem;
+  font-weight: 800;
+  position: relative;
+  z-index: 1;
+}
+
+.tier-dot.active {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary);
+  color: #FFF;
+  box-shadow: 0 0 0 4px rgba(198,105,0,0.2);
+}
+
+.tier-dot.filled {
+  border-color: var(--accent-primary);
+  background: var(--accent-primary-light);
+  color: var(--accent-primary);
+}
+
+.tier-step-label { font-size: 0.75rem; font-weight: 700; color: var(--text-muted); }
+.tier-step-pct { font-size: 0.7rem; color: var(--text-light); }
+
+@media (max-width: 768px) {
+  .library-hero-grid { grid-template-columns: 1fr; }
+  .library-score-card { min-width: 0; }
+  .rental-card { grid-template-columns: 60px 1fr; }
+  .rental-card .rental-actions { grid-column: 1 / -1; }
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Library Header -->
+<section class="library-header">
+  <div class="page-container">
+    <div class="library-hero-grid">
+      <div>
+        <h1 style="font-family: var(--font-serif); font-size: 2.2rem; margin-bottom: 0.5rem;">
+          My Library 📚
+        </h1>
+        <p style="color: var(--text-muted); font-size: 1rem;">
+          Welcome back, <strong>{{ user.username }}</strong>! Track your rentals, wishlist, and reliability score.
+        </p>
+        <div style="display: flex; gap: 1.25rem; margin-top: 1rem; flex-wrap: wrap; font-size: 0.88rem; color: var(--text-muted);">
+          <span>📖 <strong>{{ profile.total_rentals }}</strong> Total Rentals</span>
+          <span>✅ <strong>{{ profile.on_time_returns }}</strong> On-time</span>
+          <span>⏰ <strong>{{ profile.late_returns }}</strong> Late</span>
+        </div>
+      </div>
+
+      <!-- Reliability Score Card -->
+      <div class="library-score-card">
+        <span class="score-tier-badge tier-{{ profile.tier_label|lower }}">{{ profile.tier_label }} Tier</span>
+        <div class="score-number">{{ profile.reliability_score|floatformat:0 }}</div>
+        <div class="score-label">Reliability Score</div>
+        {% if profile.discount_pct > 0 %}
+          <div class="score-discount">🎁 {{ profile.discount_pct }}% discount on next rental!</div>
+        {% else %}
+          <div style="margin-top: 0.75rem; font-size: 0.8rem; color: var(--text-light);">Return books on time to earn discounts!</div>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-container">
+  <!-- Tier Progress -->
+  <div class="tier-progress-section">
+    <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 0.5rem;">
+      <h3 style="font-size: 1rem; font-weight: 700;">Discount Tier Progress</h3>
+      <span style="font-size: 0.85rem; color: var(--text-muted);">Score: {{ profile.reliability_score|floatformat:1 }}/100</span>
+    </div>
+    <!-- Progress bar -->
+    <div style="height: 8px; background: var(--bg-subtle); border-radius: var(--radius-full); overflow: hidden; margin-bottom: 1rem;">
+      <div style="height: 100%; width: {{ profile.reliability_score|floatformat:0 }}%; background: linear-gradient(90deg, #D97706, #C66900); border-radius: var(--radius-full); transition: width 0.6s ease;"></div>
+    </div>
+    <div class="tier-steps">
+      <div class="tier-step">
+        <div class="tier-dot {% if profile.reliability_score >= 0 %}filled{% endif %} {% if profile.tier_label == 'New' %}active{% endif %}">N</div>
+        <div class="tier-step-label">New</div>
+        <div class="tier-step-pct">0%</div>
+      </div>
+      <div class="tier-step">
+        <div class="tier-step-line {% if profile.reliability_score >= 50 %}filled{% endif %}"></div>
+        <div class="tier-dot {% if profile.reliability_score >= 50 %}filled{% endif %} {% if profile.tier_label == 'Bronze' %}active{% endif %}">B</div>
+        <div class="tier-step-label">Bronze</div>
+        <div class="tier-step-pct">5% off</div>
+      </div>
+      <div class="tier-step">
+        <div class="tier-step-line {% if profile.reliability_score >= 65 %}filled{% endif %}"></div>
+        <div class="tier-dot {% if profile.reliability_score >= 65 %}filled{% endif %} {% if profile.tier_label == 'Silver' %}active{% endif %}">S</div>
+        <div class="tier-step-label">Silver</div>
+        <div class="tier-step-pct">10% off</div>
+      </div>
+      <div class="tier-step">
+        <div class="tier-step-line {% if profile.reliability_score >= 80 %}filled{% endif %}"></div>
+        <div class="tier-dot {% if profile.reliability_score >= 80 %}filled{% endif %} {% if profile.tier_label == 'Gold' %}active{% endif %}">G</div>
+        <div class="tier-step-label">Gold</div>
+        <div class="tier-step-pct">20% off</div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tabs -->
+  <div class="lib-tabs">
+    <a href="#active" class="lib-tab active" onclick="showTab('active', this)">📖 Active Rentals <span style="background: var(--accent-primary); color:#fff; border-radius: var(--radius-full); padding: 0.1rem 0.5rem; font-size: 0.75rem; margin-left: 0.3rem;">{{ active_rentals|length }}</span></a>
+    <a href="#history" class="lib-tab" onclick="showTab('history', this)">📋 Return History</a>
+    <a href="#wishlist" class="lib-tab" onclick="showTab('wishlist', this)">📌 Wishlist <span style="background: var(--border-medium); color: var(--text-main); border-radius: var(--radius-full); padding: 0.1rem 0.5rem; font-size: 0.75rem; margin-left: 0.3rem;">{{ wishlist|length }}</span></a>
+    <a href="#recommendations" class="lib-tab" onclick="showTab('recommendations', this)">✨ For You</a>
+  </div>
+
+  <!-- Active Rentals -->
+  <div id="tab-active" class="tab-panel">
+    {% if active_rentals %}
+      {% for rental in active_rentals %}
+      <div class="rental-card">
+        <div class="rental-cover">
+          {% if rental.book.cover_url %}
+            <img src="{{ rental.book.cover_url }}" alt="{{ rental.book.title }}" loading="lazy">
+          {% else %}
+            <span style="font-size: 2rem;">📖</span>
+          {% endif %}
+        </div>
+        <div class="rental-info">
+          <h4><a href="{% url 'book_detail' rental.book.pk %}">{{ rental.book.title }}</a></h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">by {{ rental.book.authors }}</p>
+          <div class="rental-meta">
+            <span class="meta-item">📅 Rented: {{ rental.rental_date|date:"d M Y" }}</span>
+            <span class="meta-item {% if today > rental.due_date %}overdue-badge{% endif %}">
+              {% if today > rental.due_date %}⚠️ OVERDUE — Due was{% else %}📆 Due:{% endif %} {{ rental.due_date|date:"d M Y" }}
+            </span>
+            <span class="meta-item">₹{{ rental.price_charged }}
+              {% if rental.discount_applied > 0 %}<span class="badge-warm badge-success" style="font-size: 0.72rem;">{{ rental.discount_applied }}% off</span>{% endif %}
+            </span>
+          </div>
+        </div>
+        <div class="rental-actions" style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;">
+          <form method="POST" action="{% url 'return_book' rental.pk %}">
+            {% csrf_token %}
+            <button type="submit" class="btn-warm btn-warm-primary btn-warm-sm"
+                    onclick="return confirm('Return \'{{ rental.book.title }}\' now?')">
+              Return Book
+            </button>
+          </form>
+          <a href="{% url 'book_detail' rental.book.pk %}" class="btn-warm btn-warm-secondary btn-warm-sm">View</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="section-empty">
+        <div class="empty-icon">📭</div>
+        <h3>No active rentals</h3>
+        <p>You haven't rented any books yet. Browse our catalogue to get started!</p>
+        <a href="{% url 'book_list' %}" class="btn-warm btn-warm-primary">Browse Catalogue →</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Return History -->
+  <div id="tab-history" class="tab-panel" style="display:none;">
+    {% if past_rentals %}
+      {% for rental in past_rentals %}
+      <div class="rental-card">
+        <div class="rental-cover">
+          {% if rental.book.cover_url %}
+            <img src="{{ rental.book.cover_url }}" alt="{{ rental.book.title }}" loading="lazy">
+          {% else %}
+            <span style="font-size: 2rem;">📖</span>
+          {% endif %}
+        </div>
+        <div class="rental-info">
+          <h4><a href="{% url 'book_detail' rental.book.pk %}">{{ rental.book.title }}</a></h4>
+          <p style="font-size: 0.85rem; color: var(--text-muted); margin-bottom: 0.4rem;">by {{ rental.book.authors }}</p>
+          <div class="rental-meta">
+            <span class="meta-item">📅 Rented: {{ rental.rental_date|date:"d M Y" }}</span>
+            <span class="meta-item">✅ Returned: {{ rental.return_date|date:"d M Y" }}</span>
+            {% if rental.return_date <= rental.due_date %}
+              <span class="badge-warm badge-success" style="font-size: 0.72rem;">On Time</span>
+            {% else %}
+              <span class="badge-warm badge-warning" style="font-size: 0.72rem;">Late</span>
+            {% endif %}
+          </div>
+        </div>
+        <div class="rental-actions" style="display: flex; flex-direction: column; gap: 0.5rem; align-items: flex-end;">
+          <a href="{% url 'rate_book' rental.book.pk %}" class="btn-warm btn-warm-outline btn-warm-sm">⭐ Rate</a>
+          <a href="{% url 'book_detail' rental.book.pk %}" class="btn-warm btn-warm-secondary btn-warm-sm">View</a>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="section-empty">
+        <div class="empty-icon">📋</div>
+        <h3>No return history yet</h3>
+        <p>Your completed rentals will appear here.</p>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Wishlist -->
+  <div id="tab-wishlist" class="tab-panel" style="display:none;">
+    {% if wishlist %}
+      <div class="wishlist-grid">
+        {% for item in wishlist %}
+        <div class="wishlist-card">
+          <div class="wishlist-cover">
+            {% if item.book.cover_url %}
+              <img src="{{ item.book.cover_url }}" alt="{{ item.book.title }}" loading="lazy">
+            {% else %}
+              <span style="font-size: 2.5rem;">📖</span>
+            {% endif %}
+          </div>
+          <div class="wishlist-body">
+            <div class="wishlist-title">
+              <a href="{% url 'book_detail' item.book.pk %}" style="color: var(--text-main);">{{ item.book.title|truncatechars:40 }}</a>
+            </div>
+            <div class="wishlist-author">{{ item.book.authors|truncatechars:30 }}</div>
+            <div style="display: flex; gap: 0.5rem; flex-wrap: wrap;">
+              <a href="{% url 'book_detail' item.book.pk %}" class="btn-warm btn-warm-outline btn-warm-sm" style="font-size: 0.78rem;">View</a>
+              <form method="POST" action="{% url 'toggle_wishlist' item.book.pk %}?next={{ request.path }}" style="display:inline;">
+                {% csrf_token %}
+                <button type="submit" class="btn-warm btn-warm-danger btn-warm-sm" style="font-size: 0.78rem;">Remove</button>
+              </form>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="section-empty">
+        <div class="empty-icon">📌</div>
+        <h3>Your wishlist is empty</h3>
+        <p>Save books you want to rent next by clicking the ♡ icon on any book.</p>
+        <a href="{% url 'book_list' %}" class="btn-warm btn-warm-primary">Browse Books →</a>
+      </div>
+    {% endif %}
+  </div>
+
+  <!-- Recommendations -->
+  <div id="tab-recommendations" class="tab-panel" style="display:none;">
+    {% if recommendations %}
+      <div class="book-grid">
+        {% for book in recommendations %}
+        <div class="book-card book-card-col" data-title="{{ book.title }}" data-author="{{ book.authors }}" data-genre="{{ book.genre }}">
+          <div class="book-card-cover">
+            {% if book.cover_url %}
+              <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="book-cover-img" loading="lazy">
+            {% else %}
+              <div style="font-size: 3rem;">📖</div>
+            {% endif %}
+            {% if book.stock > 2 %}
+              <span class="book-stock-badge in-stock">In Stock</span>
+            {% elif book.stock > 0 %}
+              <span class="book-stock-badge low-stock">Low Stock</span>
+            {% else %}
+              <span class="book-stock-badge out-stock">Out</span>
+            {% endif %}
+          </div>
+          <div class="book-card-body">
+            <span class="badge-warm badge-genre book-card-genre">{{ book.genre|default:"General" }}</span>
+            <h3 class="book-card-title"><a href="{% url 'book_detail' book.pk %}">{{ book.title }}</a></h3>
+            <p class="book-card-author">by {{ book.authors|default:"Unknown" }}</p>
+            <div class="book-card-meta">
+              <div class="book-rating">⭐ {{ book.goodreads_rating }}</div>
+              <div class="book-price-tag">
+                <span class="book-price-amount">₹{{ book.rental_price }}</span>
+                <span class="book-price-period">per rental</span>
+              </div>
+            </div>
+            <div class="book-card-action">
+              <a href="{% url 'book_detail' book.pk %}" class="btn-warm btn-warm-outline btn-warm-sm">View →</a>
+            </div>
+          </div>
+        </div>
+        {% endfor %}
+      </div>
+    {% else %}
+      <div class="section-empty">
+        <div class="empty-icon">✨</div>
+        <h3>No recommendations yet</h3>
+        <p>Rate books after returning them to get personalised recommendations powered by our AI engine.</p>
+        <a href="{% url 'book_list' %}" class="btn-warm btn-warm-primary">Explore Books →</a>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<script>
+function showTab(tab, el) {
+  event.preventDefault();
+  document.querySelectorAll('.tab-panel').forEach(p => p.style.display = 'none');
+  document.querySelectorAll('.lib-tab').forEach(t => t.classList.remove('active'));
+  document.getElementById('tab-' + tab).style.display = 'block';
+  el.classList.add('active');
+}
+</script>
+{% endblock %}

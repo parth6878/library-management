@@ -1,0 +1,131 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Create Account — BookHive Library{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'accounts/css/accounts.css' %}">
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+    <div class="auth-wrapper">
+        <div class="auth-card">
+            <!-- Decorative Side Art -->
+            <div class="auth-side-art">
+                <div class="auth-art-inner">
+                    <div class="art-emoji">🍯</div>
+                    <h3>Join the Hive</h3>
+                    <p>Start your reading journey today.</p>
+                    <div class="art-quote">"So many books, so little time."</div>
+                    <div class="art-features">
+                        <div class="art-feat">📚 500+ Books</div>
+                        <div class="art-feat">⭐ Earn Reliability Score</div>
+                        <div class="art-feat">🎁 Unlock Discounts</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Form Side -->
+            <div class="auth-form-side">
+                <div class="auth-header">
+                    <div class="auth-badge-icon">✨</div>
+                    <h2>Create Account</h2>
+                    <p>Join BookHive and start borrowing books today.</p>
+                </div>
+
+                <form method="POST" class="auth-form" novalidate>
+                    {% csrf_token %}
+
+                    {% if form.non_field_errors %}
+                        <div class="auth-error-box">
+                            {% for error in form.non_field_errors %}
+                                <span>⚠️ {{ error }}</span>
+                            {% endfor %}
+                        </div>
+                    {% endif %}
+
+                    <div class="auth-field-group">
+                        <label for="id_username">Choose a Username</label>
+                        <div class="auth-input-wrapper">
+                            <span class="auth-input-icon">👤</span>
+                            <input type="text" name="username" id="id_username"
+                                   class="auth-input {% if form.username.errors %}auth-input-error{% endif %}"
+                                   placeholder="e.g. bookworm42"
+                                   value="{{ form.username.value|default:'' }}"
+                                   autocomplete="username" required maxlength="150">
+                        </div>
+                        {% if form.username.errors %}
+                            <span class="auth-field-error">{{ form.username.errors.0 }}</span>
+                        {% else %}
+                            <span class="auth-field-hint">Letters, digits and @/./+/-/_ only.</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="auth-field-group">
+                        <label for="id_password1">Password</label>
+                        <div class="auth-input-wrapper">
+                            <span class="auth-input-icon">🔒</span>
+                            <input type="password" name="password1" id="id_password1"
+                                   class="auth-input {% if form.password1.errors %}auth-input-error{% endif %}"
+                                   placeholder="Create a strong password"
+                                   autocomplete="new-password" required>
+                            <button type="button" class="auth-toggle-pass" onclick="togglePassword('id_password1', this)">👁️</button>
+                        </div>
+                        {% if form.password1.errors %}
+                            <span class="auth-field-error">{{ form.password1.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+
+                    <div class="auth-field-group">
+                        <label for="id_password2">Confirm Password</label>
+                        <div class="auth-input-wrapper">
+                            <span class="auth-input-icon">🔑</span>
+                            <input type="password" name="password2" id="id_password2"
+                                   class="auth-input {% if form.password2.errors %}auth-input-error{% endif %}"
+                                   placeholder="Re-enter your password"
+                                   autocomplete="new-password" required>
+                            <button type="button" class="auth-toggle-pass" onclick="togglePassword('id_password2', this)">👁️</button>
+                        </div>
+                        {% if form.password2.errors %}
+                            <span class="auth-field-error">{{ form.password2.errors.0 }}</span>
+                        {% endif %}
+                    </div>
+
+                    <!-- Password rules hint -->
+                    <div class="auth-password-rules">
+                        <span>🔐 Password requirements:</span>
+                        <ul>
+                            <li>At least 8 characters</li>
+                            <li>Cannot be entirely numeric</li>
+                            <li>Cannot be too similar to your username</li>
+                        </ul>
+                    </div>
+
+                    <button type="submit" class="btn-warm btn-warm-primary btn-warm-lg auth-submit-btn">
+                        Create Reader Account →
+                    </button>
+                </form>
+
+                <div class="auth-footer">
+                    Already registered with BookHive?
+                    <a href="{% url 'login' %}">Sign in here</a>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+function togglePassword(inputId, btn) {
+    const input = document.getElementById(inputId);
+    if (input.type === 'password') {
+        input.type = 'text';
+        btn.textContent = '🙈';
+    } else {
+        input.type = 'password';
+        btn.textContent = '👁️';
+    }
+}
+</script>
+{% endblock %}

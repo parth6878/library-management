@@ -1,0 +1,229 @@
+{% extends 'core/base.html' %}
+{% load static discount_tags %}
+
+{% block title %}Catalogue — BookHive Library{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'catalogue/css/catalogue.css' %}">
+<style>
+.catalogue-top-bar {
+  display: flex;
+  justify-content: space-between;
+  align-items: flex-end;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.5rem;
+}
+
+.catalogue-top-bar h1 {
+  font-family: var(--font-serif);
+  font-size: 2.25rem;
+}
+
+.active-filters-bar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  margin-bottom: 1.75rem;
+  padding: 0.85rem 1.25rem;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-md);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<!-- Catalogue Header & Controls -->
+<section class="catalogue-header">
+    <div class="page-container">
+        <div class="catalogue-top-bar">
+            <div>
+                <h1>The Hive Collection</h1>
+                <p style="color: var(--text-muted); margin-top: 0.25rem;">Search by title, author, or genre and rent instantly with your reliability discount.</p>
+            </div>
+            {% if user.is_authenticated %}
+                <a href="{% url 'my_library' %}" class="btn-warm btn-warm-outline btn-warm-sm">📚 My Library &amp; Wishlist</a>
+            {% endif %}
+        </div>
+
+        <div class="catalogue-controls">
+            <form method="get" action="{% url 'book_list' %}" style="display: flex; gap: 0.75rem; flex-wrap: wrap; align-items: stretch;">
+                <div style="display: flex; flex: 1; min-width: 280px; position: relative;">
+                    <select name="search_by" class="warm-select" style="width: auto; min-width: 155px; border-top-right-radius: 0; border-bottom-right-radius: 0; border-right: none;" aria-label="Search target">
+                        <option value="all" {% if search_by == 'all' or not search_by %}selected{% endif %}>🔍 All Fields</option>
+                        <option value="title" {% if search_by == 'title' %}selected{% endif %}>📖 Title</option>
+                        <option value="author" {% if search_by == 'author' %}selected{% endif %}>✍️ Author</option>
+                        <option value="genre" {% if search_by == 'genre' %}selected{% endif %}>🏷️ Genre</option>
+                    </select>
+
+                    <div class="search-input-wrapper" style="flex: 1; position: relative;">
+                        <span class="search-icon">🔍</span>
+                        <input
+                            type="text"
+                            name="q"
+                            id="catalogueSearchInput"
+                            class="catalogue-search-input search-autocomplete-input"
+                            placeholder="Search books by title, author, or genre..."
+                            value="{{ query }}"
+                            autocomplete="off"
+                            style="border-top-left-radius: 0; border-bottom-left-radius: 0;"
+                        >
+                        <div class="search-autocomplete-dropdown"></div>
+                    </div>
+                </div>
+
+                {% if selected_genre %}
+                    <input type="hidden" name="genre" value="{{ selected_genre }}">
+                {% endif %}
+
+                <select name="sort" class="warm-select" style="width: auto; min-width: 170px;" onchange="this.form.submit()">
+                    <option value="rating" {% if sort_by == 'rating' %}selected{% endif %}>⭐ Highest Rated</option>
+                    <option value="price_asc" {% if sort_by == 'price_asc' %}selected{% endif %}>₹ Lowest Rental</option>
+                    <option value="price_desc" {% if sort_by == 'price_desc' %}selected{% endif %}>₹ Highest Rental</option>
+                    <option value="title" {% if sort_by == 'title' %}selected{% endif %}>🔤 Title (A-Z)</option>
+                </select>
+
+                <button type="submit" class="btn-warm btn-warm-primary">Search</button>
+                {% if query or selected_genre %}
+                    <a href="{% url 'book_list' %}" class="btn-warm btn-warm-secondary" title="Clear all filters">Reset</a>
+                {% endif %}
+            </form>
+
+            <!-- Genre Filter Pills -->
+            <div class="genre-pills-bar">
+                <a href="{% url 'book_list' %}{% if query %}?q={{ query|urlencode }}{% endif %}"
+                   class="genre-filter-pill {% if not selected_genre %}active{% endif %}">
+                    All Shelves
+                </a>
+                {% for g in genres %}
+                <a href="{% url 'book_list' %}?genre={{ g|urlencode }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}"
+                   class="genre-filter-pill {% if selected_genre == g %}active{% endif %}">
+                    {{ g }}
+                </a>
+                {% endfor %}
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Books Listing Section -->
+<div class="page-container">
+    <div class="active-filters-bar">
+        <p style="color: var(--text-muted); font-size: 0.92rem;">
+            Showing <strong style="color: var(--text-main);" id="resultsCount">{{ page_obj.paginator.count }}</strong> book{{ page_obj.paginator.count|pluralize }}
+            {% if selected_genre %}in <span class="badge-warm badge-genre">{{ selected_genre }}</span>{% endif %}
+            {% if query %}matching "<em>{{ query }}</em>"{% endif %}
+        </p>
+
+        {% if page_obj.paginator.num_pages > 1 %}
+        <span style="font-size: 0.85rem; color: var(--text-light); font-weight: 600;">
+            Page {{ page_obj.number }} of {{ page_obj.paginator.num_pages }}
+        </span>
+        {% endif %}
+    </div>
+
+    <!-- Books Grid -->
+    <div class="book-grid" id="booksGrid">
+        {% for book in books %}
+        <div class="book-card book-card-col" data-title="{{ book.title }}" data-author="{{ book.authors }}" data-genre="{{ book.genre }}">
+            <div class="book-card-cover">
+                {% if book.cover_url %}
+                    <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="book-cover-img" loading="lazy">
+                {% else %}
+                    <div style="font-size: 3.5rem;">📖</div>
+                {% endif %}
+
+                {% if book.stock > 2 %}
+                    <span class="book-stock-badge in-stock">In Stock ({{ book.stock }})</span>
+                {% elif book.stock > 0 %}
+                    <span class="book-stock-badge low-stock">Only {{ book.stock }} Left</span>
+                {% else %}
+                    <span class="book-stock-badge out-stock">Unavailable</span>
+                {% endif %}
+            </div>
+
+            <div class="book-card-body">
+                <span class="badge-warm badge-genre book-card-genre">{{ book.genre|default:"General" }}</span>
+                <h2 class="book-card-title">
+                    <a href="{% url 'book_detail' book.pk %}" title="{{ book.title }}">{{ book.title }}</a>
+                </h2>
+                <p class="book-card-author">by {{ book.authors|default:"Unknown Author" }}</p>
+
+                <div class="book-card-meta">
+                    <div class="book-rating" title="Goodreads Rating">⭐ {{ book.goodreads_rating|default:"4.0" }}</div>
+                    <div class="book-price-tag">
+                        {% with d_pct=user|user_discount_pct %}
+                            {% if d_pct > 0 %}
+                                <span class="book-price-amount">₹{{ book.rental_price|discounted_price:user }}</span>
+                                <span style="font-size: 0.78rem; color: var(--text-light); text-decoration: line-through; margin-left: 0.2rem;">₹{{ book.rental_price }}</span>
+                                <span class="book-price-period" style="color: var(--status-success); font-weight: 700;">{{ d_pct }}% off</span>
+                            {% else %}
+                                <span class="book-price-amount">₹{{ book.rental_price }}</span>
+                                <span class="book-price-period">per 14 days</span>
+                            {% endif %}
+                        {% endwith %}
+                    </div>
+                </div>
+
+                <div class="book-card-action" style="display: flex; gap: 0.5rem;">
+                    <a href="{% url 'book_detail' book.pk %}" class="btn-warm btn-warm-outline btn-warm-sm" style="flex: 1; text-align: center;">
+                        View Details &rarr;
+                    </a>
+                    {% if user.is_authenticated %}
+                    <form method="POST" action="{% url 'toggle_wishlist' book.pk %}?next={{ request.path }}" style="display:inline;">
+                        {% csrf_token %}
+                        <button type="submit" class="btn-warm btn-warm-sm"
+                                style="padding: 0.45rem 0.6rem; {% if book.pk in wishlist_ids %}background: var(--accent-primary-light); border-color: var(--accent-primary-border); color: var(--accent-primary);{% else %}background: transparent; border-color: var(--border-medium); color: var(--text-light);{% endif %}"
+                                title="{% if book.pk in wishlist_ids %}Remove from wishlist{% else %}Add to wishlist{% endif %}">
+                            {% if book.pk in wishlist_ids %}❤️{% else %}🤍{% endif %}
+                        </button>
+                    </form>
+                    {% endif %}
+                </div>
+            </div>
+        </div>
+        {% empty %}
+        <div class="empty-results-state" id="noResultsState">
+            <div class="icon">🔍</div>
+            <h3>No books found in this shelf</h3>
+            <p>We couldn't find any titles matching your search criteria. Try a different title, author, or clear your filters.</p>
+            <a href="{% url 'book_list' %}" class="btn-warm btn-warm-primary">Browse All Books</a>
+        </div>
+        {% endfor %}
+    </div>
+
+    <!-- Pagination -->
+    {% if page_obj.has_other_pages %}
+    <div class="pagination-wrapper">
+        {% if page_obj.has_previous %}
+            <a href="?page=1{% if query %}&q={{ query|urlencode }}{% endif %}{% if search_by %}&search_by={{ search_by }}{% endif %}{% if selected_genre %}&genre={{ selected_genre|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" class="pagination-item" title="First page">&laquo;</a>
+            <a href="?page={{ page_obj.previous_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if search_by %}&search_by={{ search_by }}{% endif %}{% if selected_genre %}&genre={{ selected_genre|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" class="pagination-item" title="Previous page">&lsaquo;</a>
+        {% else %}
+            <span class="pagination-item disabled">&laquo;</span>
+            <span class="pagination-item disabled">&lsaquo;</span>
+        {% endif %}
+
+        {% for p in page_obj.paginator.page_range %}
+            {% if p >= page_obj.number|add:"-2" and p <= page_obj.number|add:"2" %}
+                {% if page_obj.number == p %}
+                    <span class="pagination-item active">{{ p }}</span>
+                {% else %}
+                    <a href="?page={{ p }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if search_by %}&search_by={{ search_by }}{% endif %}{% if selected_genre %}&genre={{ selected_genre|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" class="pagination-item">{{ p }}</a>
+                {% endif %}
+            {% endif %}
+        {% endfor %}
+
+        {% if page_obj.has_next %}
+            <a href="?page={{ page_obj.next_page_number }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if search_by %}&search_by={{ search_by }}{% endif %}{% if selected_genre %}&genre={{ selected_genre|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" class="pagination-item" title="Next page">&rsaquo;</a>
+            <a href="?page={{ page_obj.paginator.num_pages }}{% if query %}&q={{ query|urlencode }}{% endif %}{% if search_by %}&search_by={{ search_by }}{% endif %}{% if selected_genre %}&genre={{ selected_genre|urlencode }}{% endif %}{% if sort_by %}&sort={{ sort_by }}{% endif %}" class="pagination-item" title="Last page">&raquo;</a>
+        {% else %}
+            <span class="pagination-item disabled">&rsaquo;</span>
+            <span class="pagination-item disabled">&raquo;</span>
+        {% endif %}
+    </div>
+    {% endif %}
+</div>
+{% endblock %}
