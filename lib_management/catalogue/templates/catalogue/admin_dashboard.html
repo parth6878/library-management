@@ -1,0 +1,373 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Shop Admin Dashboard — BookHive{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'catalogue/css/catalogue.css' %}">
+<style>
+.admin-hero {
+  background: linear-gradient(135deg, #F5ECE0 0%, #FAF6F0 100%);
+  border-bottom: 1px solid var(--border-subtle);
+  padding: 2.5rem 0 2rem;
+  margin-bottom: 2.25rem;
+}
+
+.admin-kpi-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
+  gap: 1.25rem;
+  margin-top: 1.75rem;
+}
+
+.kpi-card {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.35rem 1.5rem;
+  box-shadow: var(--shadow-xs);
+  position: relative;
+  overflow: hidden;
+}
+
+.kpi-card::after {
+  content: '';
+  position: absolute;
+  top: 0; left: 0;
+  width: 4px; height: 100%;
+  background: var(--accent-primary);
+}
+
+.kpi-card.kpi-danger::after { background: var(--status-danger); }
+.kpi-card.kpi-success::after { background: var(--status-success); }
+
+.kpi-label {
+  font-size: 0.78rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.05em;
+  color: var(--text-muted);
+}
+
+.kpi-value {
+  font-family: var(--font-serif);
+  font-size: 2.1rem;
+  font-weight: 700;
+  color: var(--text-main);
+  margin-top: 0.35rem;
+  line-height: 1.1;
+}
+
+.kpi-sub {
+  font-size: 0.8rem;
+  color: var(--text-light);
+  margin-top: 0.3rem;
+}
+
+.dash-section {
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-lg);
+  padding: 1.75rem;
+  margin-bottom: 2rem;
+  box-shadow: var(--shadow-xs);
+}
+
+.dash-section-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 1rem;
+  margin-bottom: 1.25rem;
+  padding-bottom: 0.85rem;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.dash-section-header h2 {
+  font-family: var(--font-serif);
+  font-size: 1.4rem;
+}
+
+.warm-table-wrap {
+  overflow-x: auto;
+}
+
+.warm-table {
+  width: 100%;
+  border-collapse: collapse;
+  font-size: 0.88rem;
+}
+
+.warm-table th {
+  text-align: left;
+  padding: 0.75rem 0.9rem;
+  background: var(--bg-subtle);
+  color: var(--text-muted);
+  font-size: 0.76rem;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  font-weight: 700;
+  border-bottom: 1px solid var(--border-medium);
+}
+
+.warm-table td {
+  padding: 0.85rem 0.9rem;
+  border-bottom: 1px solid var(--border-subtle);
+  vertical-align: middle;
+}
+
+.warm-table tr:hover td {
+  background: var(--bg-warm-tint);
+}
+
+.add-book-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+  gap: 1rem;
+}
+
+.inline-inv-form {
+  display: flex;
+  gap: 0.45rem;
+  align-items: center;
+}
+
+.inline-num-input {
+  width: 72px;
+  padding: 0.38rem 0.55rem;
+  font-size: 0.85rem;
+  border: 1.5px solid var(--border-subtle);
+  border-radius: var(--radius-sm);
+  background: var(--bg-surface);
+  color: var(--text-main);
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<section class="admin-hero">
+  <div class="page-container">
+    <div style="display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 1rem;">
+      <div>
+        <span class="badge-warm badge-genre" style="margin-bottom: 0.6rem;">🛡️ Shop Administrator</span>
+        <h1 style="font-family: var(--font-serif); font-size: 2.2rem;">BookHive Operations Dashboard</h1>
+        <p style="color: var(--text-muted); margin-top: 0.25rem;">Monitor inventory, active &amp; overdue rentals, and customer reliability trends.</p>
+      </div>
+      <a href="/admin/" class="btn-warm btn-warm-secondary btn-warm-sm">Django Admin &rarr;</a>
+    </div>
+
+    <div class="admin-kpi-grid">
+      <div class="kpi-card">
+        <div class="kpi-label">Catalogue Titles</div>
+        <div class="kpi-value">{{ total_books }}</div>
+        <div class="kpi-sub">{{ total_stock }} total copies in stock</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Active Rentals</div>
+        <div class="kpi-value">{{ active_rentals|length }}</div>
+        <div class="kpi-sub">Currently checked out</div>
+      </div>
+      <div class="kpi-card kpi-danger">
+        <div class="kpi-label">Overdue Books</div>
+        <div class="kpi-value" style="{% if overdue_count > 0 %}color: var(--status-danger);{% endif %}">{{ overdue_count }}</div>
+        <div class="kpi-sub">Past 14-day due date</div>
+      </div>
+      <div class="kpi-card kpi-success">
+        <div class="kpi-label">Avg Reliability</div>
+        <div class="kpi-value">{{ avg_reliability }}%</div>
+        <div class="kpi-sub">Across {{ customer_profiles|length }} readers</div>
+      </div>
+      <div class="kpi-card">
+        <div class="kpi-label">Rental Revenue</div>
+        <div class="kpi-value">₹{{ total_revenue|floatformat:0 }}</div>
+        <div class="kpi-sub">After reliability discounts</div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="page-container">
+  <!-- Active & Overdue Rentals -->
+  <div class="dash-section">
+    <div class="dash-section-header">
+      <div>
+        <h2>📋 Active &amp; Overdue Rentals</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Process returns directly to update stock and recalculate customer reliability scores.</p>
+      </div>
+    </div>
+
+    {% if active_rentals %}
+    <div class="warm-table-wrap">
+      <table class="warm-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Book</th>
+            <th>Rented</th>
+            <th>Due Date</th>
+            <th>Charged</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for rental in active_rentals %}
+          <tr>
+            <td><strong>{{ rental.customer.username }}</strong></td>
+            <td><a href="{% url 'book_detail' rental.book.pk %}">{{ rental.book.title|truncatechars:40 }}</a></td>
+            <td>{{ rental.rental_date|date:"d M Y" }}</td>
+            <td>{{ rental.due_date|date:"d M Y" }}</td>
+            <td>₹{{ rental.price_charged }} {% if rental.discount_applied > 0 %}<small style="color: var(--status-success);">(-{{ rental.discount_applied }}%)</small>{% endif %}</td>
+            <td>
+              {% if rental.status == 'overdue' or today > rental.due_date %}
+                <span class="badge-warm" style="background: var(--status-danger-bg); color: var(--status-danger); border: 1px solid #FECACA;">Overdue</span>
+              {% else %}
+                <span class="badge-warm badge-success">Active</span>
+              {% endif %}
+            </td>
+            <td>
+              <form method="POST" action="{% url 'admin_return_book' rental.pk %}">
+                {% csrf_token %}
+                <button type="submit" class="btn-warm btn-warm-primary btn-warm-sm">Mark Returned</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p style="color: var(--text-muted); text-align: center; padding: 1.5rem 0;">No active or overdue rentals right now.</p>
+    {% endif %}
+  </div>
+
+  <!-- Customer Reliability Trends -->
+  <div class="dash-section">
+    <div class="dash-section-header">
+      <div>
+        <h2>🛡️ Customer Reliability Trends</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Score = (On-time Returns / Total Returns) &times; 100. Determines automatic discount tier.</p>
+      </div>
+    </div>
+
+    {% if customer_profiles %}
+    <div class="warm-table-wrap">
+      <table class="warm-table">
+        <thead>
+          <tr>
+            <th>Customer</th>
+            <th>Tier</th>
+            <th>Reliability Score</th>
+            <th>Discount</th>
+            <th>Total Rentals</th>
+            <th>On-Time</th>
+            <th>Late</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for cp in customer_profiles %}
+          <tr>
+            <td><strong>{{ cp.user.username }}</strong></td>
+            <td><span class="badge-warm badge-genre">{{ cp.tier_label }}</span></td>
+            <td><strong>{{ cp.reliability_score|floatformat:1 }}%</strong></td>
+            <td><span class="badge-warm badge-success">{{ cp.discount_pct }}% off</span></td>
+            <td>{{ cp.total_rentals }}</td>
+            <td style="color: var(--status-success); font-weight: 700;">{{ cp.on_time_returns }}</td>
+            <td style="color: var(--status-danger); font-weight: 700;">{{ cp.late_returns }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+      <p style="color: var(--text-muted); text-align: center; padding: 1.5rem 0;">No customer profiles yet.</p>
+    {% endif %}
+  </div>
+
+  <!-- Add New Book -->
+  <div class="dash-section">
+    <div class="dash-section-header">
+      <h2>➕ Add Book to Inventory</h2>
+    </div>
+    <form method="POST" action="{% url 'admin_add_book' %}">
+      {% csrf_token %}
+      <div class="add-book-grid">
+        <div class="warm-form-group">
+          <label>Title *</label>
+          <input type="text" name="title" class="warm-input" placeholder="Book title" required>
+        </div>
+        <div class="warm-form-group">
+          <label>Authors</label>
+          <input type="text" name="authors" class="warm-input" placeholder="Author name(s)">
+        </div>
+        <div class="warm-form-group">
+          <label>Genre</label>
+          <input type="text" name="genre" class="warm-input" placeholder="e.g. Fiction, Sci-Fi">
+        </div>
+        <div class="warm-form-group">
+          <label>Rental Price (₹)</label>
+          <input type="number" step="0.01" name="rental_price" class="warm-input" value="50.00" required>
+        </div>
+        <div class="warm-form-group">
+          <label>Initial Stock</label>
+          <input type="number" name="stock" class="warm-input" value="5" min="0" required>
+        </div>
+        <div class="warm-form-group">
+          <label>Cover URL (optional)</label>
+          <input type="url" name="cover_url" class="warm-input" placeholder="https://...">
+        </div>
+      </div>
+      <div class="warm-form-group">
+        <label>Description</label>
+        <textarea name="description" class="warm-input" rows="2" placeholder="Short book synopsis..."></textarea>
+      </div>
+      <button type="submit" class="btn-warm btn-warm-primary">Add Book to Catalogue</button>
+    </form>
+  </div>
+
+  <!-- Inventory Stock & Pricing Manager -->
+  <div class="dash-section">
+    <div class="dash-section-header">
+      <div>
+        <h2>📦 Inventory Stock &amp; Pricing</h2>
+        <p style="font-size: 0.85rem; color: var(--text-muted);">Showing lowest-stock titles first. Search to update any book.</p>
+      </div>
+      <form method="GET" style="display: flex; gap: 0.5rem;">
+        <input type="text" name="inv_q" value="{{ inv_query }}" class="warm-input" placeholder="Filter inventory..." style="padding: 0.45rem 0.85rem; width: 220px;">
+        <button type="submit" class="btn-warm btn-warm-secondary btn-warm-sm">Filter</button>
+      </form>
+    </div>
+
+    <div class="warm-table-wrap">
+      <table class="warm-table">
+        <thead>
+          <tr>
+            <th>Title</th>
+            <th>Genre</th>
+            <th>Stock</th>
+            <th>Price (₹)</th>
+            <th>Update</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for b in inventory_books %}
+          <tr>
+            <td><a href="{% url 'book_detail' b.pk %}"><strong>{{ b.title|truncatechars:45 }}</strong></a><br><small style="color: var(--text-light);">{{ b.authors|truncatechars:35 }}</small></td>
+            <td><span class="badge-warm badge-genre">{{ b.genre }}</span></td>
+            <td colspan="3">
+              <form method="POST" action="{% url 'admin_update_book' b.pk %}" class="inline-inv-form">
+                {% csrf_token %}
+                <input type="number" name="stock" value="{{ b.stock }}" min="0" class="inline-num-input" aria-label="Stock">
+                <input type="number" step="0.01" name="rental_price" value="{{ b.rental_price }}" class="inline-num-input" style="width: 88px;" aria-label="Price">
+                <button type="submit" class="btn-warm btn-warm-outline btn-warm-sm">Save</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -34,8 +34,18 @@
                         <a href="{% url 'index' %}" class="nav-link {% if request.resolver_match.url_name == 'index' %}active{% endif %}">Home</a>
                     </li>
                     <li>
-                        <a href="{% url 'book_list' %}" class="nav-link {% if 'book' in request.resolver_match.url_name %}active{% endif %}">Catalogue</a>
+                        <a href="{% url 'book_list' %}" class="nav-link {% if request.resolver_match.url_name == 'book_list' or request.resolver_match.url_name == 'book_detail' %}active{% endif %}">Catalogue</a>
                     </li>
+                    {% if user.is_authenticated %}
+                    <li>
+                        <a href="{% url 'my_library' %}" class="nav-link {% if request.resolver_match.url_name == 'my_library' %}active{% endif %}">My Library</a>
+                    </li>
+                    {% if user.is_staff %}
+                    <li>
+                        <a href="{% url 'admin_dashboard' %}" class="nav-link {% if request.resolver_match.url_name == 'admin_dashboard' %}active{% endif %}">Shop Admin</a>
+                    </li>
+                    {% endif %}
+                    {% endif %}
                 </ul>
 
                 <!-- Global Search Bar in Navbar -->
@@ -58,10 +68,15 @@
                 <!-- User Auth Actions -->
                 <div class="nav-actions">
                     {% if user.is_authenticated %}
-                        <div class="user-badge" title="Logged in as {{ user.username }}">
+                        <a href="{% url 'my_library' %}" class="user-badge" title="View My Library &amp; Reliability Score" style="text-decoration: none;">
                             <span class="user-avatar">{{ user.username|slice:":1"|upper }}</span>
                             <span>{{ user.username }}</span>
-                        </div>
+                            {% if user.customerprofile %}
+                                <span style="font-size: 0.72rem; background: var(--accent-primary-light); color: var(--accent-primary); padding: 0.12rem 0.45rem; border-radius: var(--radius-full); border: 1px solid var(--accent-primary-border);">
+                                    {{ user.customerprofile.reliability_score|floatformat:0 }}%
+                                </span>
+                            {% endif %}
+                        </a>
                         <form action="{% url 'logout' %}" method="post" style="display:inline;">
                             {% csrf_token %}
                             <button type="submit" class="btn-warm btn-warm-danger btn-warm-sm" id="logoutBtn">Logout</button>

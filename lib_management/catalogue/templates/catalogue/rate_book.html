@@ -1,0 +1,179 @@
+{% extends 'core/base.html' %}
+{% load static %}
+
+{% block title %}Rate {{ book.title }} — BookHive{% endblock %}
+
+{% block extra_css %}
+<link rel="stylesheet" href="{% static 'catalogue/css/catalogue.css' %}">
+<style>
+.rate-wrapper {
+  display: flex;
+  justify-content: center;
+  padding: 3rem 1rem 5rem;
+}
+
+.rate-card {
+  width: 100%;
+  max-width: 580px;
+  background: var(--bg-surface-elevated);
+  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-xl);
+  box-shadow: var(--shadow-lg);
+  overflow: hidden;
+}
+
+.rate-card-header {
+  background: linear-gradient(135deg, #F5ECE0, #EDE2D3);
+  padding: 2rem;
+  display: flex;
+  gap: 1.25rem;
+  align-items: flex-start;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.rate-cover-thumb {
+  width: 72px;
+  height: 100px;
+  object-fit: cover;
+  border-radius: 6px;
+  box-shadow: var(--shadow-md);
+  flex-shrink: 0;
+  background: var(--bg-subtle);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+}
+
+.rate-card-body {
+  padding: 2rem;
+}
+
+/* Star Rating */
+.star-rating-group {
+  display: flex;
+  gap: 0.5rem;
+  margin: 1rem 0;
+}
+
+.star-btn {
+  font-size: 2.2rem;
+  cursor: pointer;
+  background: none;
+  border: none;
+  color: var(--border-medium);
+  transition: color var(--transition-fast), transform var(--transition-fast);
+  padding: 0;
+  line-height: 1;
+}
+
+.star-btn:hover, .star-btn.selected {
+  color: #D97706;
+  transform: scale(1.2);
+}
+
+.star-btn.selected ~ .star-btn {
+  color: var(--border-medium);
+  transform: none;
+}
+</style>
+{% endblock %}
+
+{% block content %}
+<div class="page-container">
+  <nav class="breadcrumb-nav">
+    <a href="{% url 'my_library' %}">My Library</a>
+    <span>&rsaquo;</span>
+    <a href="{% url 'book_detail' book.pk %}">{{ book.title|truncatechars:30 }}</a>
+    <span>&rsaquo;</span>
+    <span style="color: var(--text-main); font-weight: 600;">Rate & Review</span>
+  </nav>
+
+  <div class="rate-wrapper">
+    <div class="rate-card">
+      <div class="rate-card-header">
+        {% if book.cover_url %}
+          <img src="{{ book.cover_url }}" alt="{{ book.title }}" class="rate-cover-thumb">
+        {% else %}
+          <div class="rate-cover-thumb"><span style="font-size: 2.5rem;">📖</span></div>
+        {% endif %}
+        <div>
+          <span class="badge-warm badge-genre">{{ book.genre }}</span>
+          <h2 style="font-family: var(--font-serif); font-size: 1.5rem; margin: 0.5rem 0 0.25rem;">{{ book.title }}</h2>
+          <p style="color: var(--text-muted); font-size: 0.92rem;">by {{ book.authors }}</p>
+          {% if existing_rating %}
+            <span class="badge-warm badge-success" style="margin-top: 0.4rem;">You previously rated this {{ existing_rating.rating }}/5</span>
+          {% endif %}
+        </div>
+      </div>
+
+      <div class="rate-card-body">
+        <h3 style="font-size: 1.1rem; font-weight: 700; margin-bottom: 0.5rem;">
+          {% if existing_rating %}Update your rating{% else %}Rate this book{% endif %}
+        </h3>
+        <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 1.5rem;">
+          Your rating helps other readers and improves recommendations.
+        </p>
+
+        <form method="POST">
+          {% csrf_token %}
+
+          <!-- Star picker -->
+          <div>
+            <label style="font-size: 0.88rem; font-weight: 700; color: var(--text-main);">Your Rating *</label>
+            <div class="star-rating-group" id="starGroup">
+              {% for i in "12345" %}
+              <button type="button" class="star-btn {% if existing_rating and existing_rating.rating >= forloop.counter %}selected{% endif %}"
+                      data-val="{{ forloop.counter }}" onclick="setRating({{ forloop.counter }})">★</button>
+              {% endfor %}
+            </div>
+            <input type="hidden" name="rating" id="ratingInput" value="{{ existing_rating.rating|default:0 }}">
+            <span id="ratingText" style="font-size: 0.85rem; color: var(--text-muted);">
+              {% if existing_rating %}{{ existing_rating.rating }}/5 stars{% else %}Click to rate{% endif %}
+            </span>
+          </div>
+
+          <div class="warm-form-group" style="margin-top: 1.5rem;">
+            <label style="font-size: 0.88rem; font-weight: 700; color: var(--text-main);">
+              Your Review (Optional)
+            </label>
+            <textarea name="review_text" class="warm-input" rows="4"
+                      placeholder="What did you think about this book? Share your thoughts..."
+                      style="margin-top: 0.4rem; resize: vertical;">{{ existing_rating.review_text|default:'' }}</textarea>
+          </div>
+
+          <div style="display: flex; gap: 0.75rem; margin-top: 1.5rem;">
+            <button type="submit" class="btn-warm btn-warm-primary btn-warm-lg" style="flex: 1;">
+              {% if existing_rating %}Update Rating{% else %}Submit Rating{% endif %} ⭐
+            </button>
+            <a href="{% url 'book_detail' book.pk %}" class="btn-warm btn-warm-secondary btn-warm-lg">Cancel</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+const labels = ['', 'Poor', 'Fair', 'Good', 'Great', 'Excellent'];
+function setRating(val) {
+  document.getElementById('ratingInput').value = val;
+  document.getElementById('ratingText').textContent = val + '/5 stars — ' + labels[val];
+  document.querySelectorAll('.star-btn').forEach((btn, idx) => {
+    btn.classList.toggle('selected', idx < val);
+  });
+}
+// Hover effect
+document.querySelectorAll('.star-btn').forEach((btn, idx, all) => {
+  btn.addEventListener('mouseenter', () => {
+    all.forEach((b, i) => b.style.color = i <= idx ? '#D97706' : '');
+  });
+  btn.addEventListener('mouseleave', () => {
+    const val = parseInt(document.getElementById('ratingInput').value) || 0;
+    all.forEach((b, i) => {
+      b.style.color = '';
+      b.classList.toggle('selected', i < val);
+    });
+  });
+});
+</script>
+{% endblock %}

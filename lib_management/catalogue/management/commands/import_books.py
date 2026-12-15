@@ -6,7 +6,7 @@ class Command(BaseCommand):
     help = "Import books from data.csv (up to 1,000 books)"
 
     def handle(self, *args, **kwargs):
-        # Clear existing books to avoid duplicate entries
+
         Book.objects.all().delete()
 
         books_to_create = []

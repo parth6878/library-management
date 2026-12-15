@@ -1,46 +1,49 @@
 {% extends 'core/base.html' %}
-{% load static %}
+{% load static discount_tags %}
 
-{% block title %}BookHive — Your Warm Haven for Books{% endblock %}
+{% block title %}BookHive — Smart Book Rental &amp; Recommendation System{% endblock %}
 
 {% block extra_css %}
 <link rel="stylesheet" href="{% static 'catalogue/css/catalogue.css' %}">
 <style>
-    /* Home Hero Styles */
+    /* Redesigned Editorial Hero */
     .home-hero {
-        background: radial-gradient(circle at 80% 20%, #F5E5D0 0%, #FAF6F0 60%);
-        padding: 4.5rem 0 3.5rem;
-        position: relative;
-        overflow: hidden;
+        background:
+            radial-gradient(circle at 88% 18%, rgba(217, 119, 6, 0.14) 0%, transparent 45%),
+            radial-gradient(circle at 12% 85%, rgba(184, 74, 42, 0.08) 0%, transparent 40%),
+            var(--bg-app);
+        padding: 4.5rem 0 4rem;
+        border-bottom: 1px solid var(--border-subtle);
     }
 
     .hero-grid {
         display: grid;
-        grid-template-columns: 1.2fr 0.8fr;
+        grid-template-columns: 1.15fr 0.85fr;
         gap: 3.5rem;
         align-items: center;
     }
 
-    .hero-badge {
+    .hero-eyebrow {
         display: inline-flex;
         align-items: center;
         gap: 0.5rem;
         padding: 0.35rem 0.95rem;
-        background: #FEF3C7;
-        color: #B45309;
+        background: var(--accent-gold-light);
+        color: var(--status-warning);
         border: 1px solid #FDE68A;
         border-radius: var(--radius-full);
-        font-size: 0.82rem;
+        font-size: 0.8rem;
         font-weight: 700;
+        letter-spacing: 0.02em;
         margin-bottom: 1.25rem;
     }
 
     .hero-title {
         font-family: var(--font-serif);
-        font-size: 3.25rem;
-        line-height: 1.18;
+        font-size: 3.35rem;
+        line-height: 1.14;
         color: var(--text-main);
-        margin-bottom: 1.25rem;
+        margin-bottom: 1.2rem;
         letter-spacing: -0.02em;
     }
 
@@ -50,171 +53,237 @@
     }
 
     .hero-subtitle {
-        font-size: 1.12rem;
+        font-size: 1.08rem;
         color: var(--text-muted);
-        line-height: 1.65;
-        margin-bottom: 2rem;
+        line-height: 1.7;
+        margin-bottom: 1.85rem;
         max-width: 540px;
     }
 
-    .hero-search-box {
+    .hero-search-bar {
         display: flex;
         align-items: center;
+        gap: 0.5rem;
         background: var(--bg-surface-elevated);
-        border: 1.5px solid var(--border-subtle);
-        border-radius: var(--radius-md);
-        padding: 0.4rem 0.5rem 0.4rem 1.25rem;
-        box-shadow: var(--shadow-sm);
-        max-width: 520px;
-        margin-bottom: 1.5rem;
+        border: 1.5px solid var(--border-medium);
+        border-radius: var(--radius-lg);
+        padding: 0.45rem 0.45rem 0.45rem 1.2rem;
+        box-shadow: var(--shadow-md);
+        max-width: 540px;
+        margin-bottom: 1.75rem;
     }
 
-    .hero-search-box input {
+    .hero-search-bar input {
         border: none;
         background: transparent;
-        font-size: 0.98rem;
+        font-size: 0.96rem;
         font-family: var(--font-sans);
         color: var(--text-main);
         flex: 1;
         outline: none;
     }
 
-    .hero-search-box input::placeholder {
+    .hero-search-bar input::placeholder {
         color: var(--text-light);
     }
 
-    /* Hero Book Showcase Graphic */
-    .hero-visual-card {
-        position: relative;
-        background: linear-gradient(135deg, #FFF9F2 0%, #F5EAE0 100%);
+    .hero-actions {
+        display: flex;
+        gap: 0.85rem;
+        align-items: center;
+        flex-wrap: wrap;
+    }
+
+    /* Right Hero: Stacked Literary Showcase */
+    .hero-showcase {
+        background: var(--bg-surface-elevated);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-xl);
-        padding: 2.25rem;
+        padding: 2rem;
         box-shadow: var(--shadow-lg);
-        display: flex;
-        flex-direction: column;
-        align-items: center;
-        text-align: center;
+        position: relative;
     }
 
-    .hero-floating-quote {
-        background: var(--bg-surface-elevated);
+    .hero-showcase::before {
+        content: '';
+        position: absolute;
+        top: 0; left: 0; right: 0;
+        height: 5px;
+        border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+        background: linear-gradient(90deg, var(--accent-gold), var(--accent-primary), var(--accent-terracotta));
+    }
+
+    .showcase-covers {
+        display: grid;
+        grid-template-columns: repeat(3, 1fr);
+        gap: 0.85rem;
+        margin-bottom: 1.5rem;
+    }
+
+    .showcase-book-tile {
+        background: var(--bg-subtle);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-md);
-        padding: 1rem 1.25rem;
-        box-shadow: var(--shadow-md);
-        font-size: 0.88rem;
-        font-style: italic;
-        color: var(--text-muted);
-        margin-top: 1.25rem;
-        width: 100%;
+        padding: 0.65rem;
+        text-align: center;
+        text-decoration: none;
+        transition: transform var(--transition-fast), box-shadow var(--transition-fast);
     }
 
-    /* Stats Ribbon */
-    .stats-section {
-        background: var(--bg-surface-elevated);
+    .showcase-book-tile:hover {
+        transform: translateY(-4px);
+        box-shadow: var(--shadow-sm);
+    }
+
+    .showcase-book-tile img {
+        width: 100%;
+        height: 125px;
+        object-fit: cover;
+        border-radius: 6px;
+        margin-bottom: 0.5rem;
+        box-shadow: var(--shadow-xs);
+    }
+
+    .showcase-book-title {
+        font-size: 0.76rem;
+        font-weight: 700;
+        color: var(--text-main);
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
+    }
+
+    .showcase-book-price {
+        font-size: 0.75rem;
+        font-weight: 800;
+        color: var(--accent-primary);
+    }
+
+    .showcase-highlight-bar {
+        background: var(--accent-primary-light);
+        border: 1px solid var(--accent-primary-border);
+        border-radius: var(--radius-md);
+        padding: 1rem 1.25rem;
+        display: flex;
+        justify-content: space-between;
+        align-items: center;
+        gap: 1rem;
+    }
+
+    /* Reliability Tiers Strip */
+    .tiers-strip {
+        padding: 3.5rem 0;
+        background: var(--bg-surface);
+        border-bottom: 1px solid var(--border-subtle);
+    }
+
+    .tiers-grid {
+        display: grid;
+        grid-template-columns: repeat(4, 1fr);
+        gap: 1.25rem;
+    }
+
+    .tier-card {
+        background: var(--bg-app);
+        border: 1px solid var(--border-subtle);
+        border-radius: var(--radius-lg);
+        padding: 1.5rem;
+        text-align: center;
+        transition: transform var(--transition-fast), box-shadow var(--transition-fast);
+    }
+
+    .tier-card:hover {
+        transform: translateY(-3px);
+        box-shadow: var(--shadow-sm);
+        border-color: var(--accent-primary-border);
+    }
+
+    .tier-card.featured-tier {
+        background: var(--accent-primary-light);
+        border-color: var(--accent-primary-border);
+    }
+
+    .tier-discount-big {
+        font-family: var(--font-serif);
+        font-size: 2rem;
+        font-weight: 700;
+        color: var(--accent-primary);
+        margin: 0.4rem 0;
+    }
+
+    /* Section Header */
+    .section-header-row {
+        display: flex;
+        justify-content: space-between;
+        align-items: flex-end;
+        flex-wrap: wrap;
+        gap: 1rem;
+        margin-bottom: 2.25rem;
+    }
+
+    .section-header-row h2 {
+        font-family: var(--font-serif);
+        font-size: 2.1rem;
+        color: var(--text-main);
+    }
+
+    .section-header-row p {
+        color: var(--text-muted);
+        font-size: 0.98rem;
+        margin-top: 0.35rem;
+    }
+
+    /* How It Works */
+    .workflow-section {
+        padding: 4rem 0;
+        background: var(--bg-subtle);
         border-top: 1px solid var(--border-subtle);
         border-bottom: 1px solid var(--border-subtle);
-        padding: 2.25rem 0;
     }
 
-    .stats-grid {
+    .workflow-grid {
         display: grid;
         grid-template-columns: repeat(4, 1fr);
         gap: 1.5rem;
-        text-align: center;
+        margin-top: 2.25rem;
     }
 
-    .stat-number {
-        font-family: var(--font-serif);
-        font-size: 2.2rem;
-        font-weight: 700;
-        color: var(--accent-primary);
-        line-height: 1.2;
-    }
-
-    .stat-label {
-        font-size: 0.88rem;
-        color: var(--text-muted);
-        font-weight: 500;
-        margin-top: 0.25rem;
-    }
-
-    /* Features Section */
-    .features-section {
-        padding: 4.5rem 0;
-    }
-
-    .section-header {
-        text-align: center;
-        max-width: 620px;
-        margin: 0 auto 3rem;
-    }
-
-    .section-header h2 {
-        font-family: var(--font-serif);
-        font-size: 2.2rem;
-        color: var(--text-main);
-        margin-bottom: 0.75rem;
-    }
-
-    .section-header p {
-        font-size: 1.02rem;
-        color: var(--text-muted);
-    }
-
-    .features-grid {
-        display: grid;
-        grid-template-columns: repeat(3, 1fr);
-        gap: 1.75rem;
-    }
-
-    .feature-card {
+    .workflow-step {
         background: var(--bg-surface-elevated);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-lg);
-        padding: 2rem;
-        transition: transform var(--transition-normal), box-shadow var(--transition-normal);
+        padding: 1.65rem;
+        position: relative;
     }
 
-    .feature-card:hover {
-        transform: translateY(-4px);
-        box-shadow: var(--shadow-md);
-        border-color: var(--border-medium);
-    }
-
-    .feature-icon-bubble {
-        width: 52px;
-        height: 52px;
-        border-radius: var(--radius-md);
-        background: var(--accent-primary-light);
-        color: var(--accent-primary);
+    .workflow-num {
+        width: 34px;
+        height: 34px;
+        border-radius: var(--radius-full);
+        background: var(--accent-primary);
+        color: #FFFFFF;
+        font-weight: 800;
+        font-size: 0.9rem;
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 1.5rem;
-        margin-bottom: 1.25rem;
+        margin-bottom: 1rem;
     }
 
-    .feature-card h4 {
-        font-size: 1.15rem;
-        font-weight: 700;
-        margin-bottom: 0.6rem;
-        color: var(--text-main);
+    .workflow-step h4 {
+        font-size: 1.05rem;
+        margin-bottom: 0.45rem;
     }
 
-    .feature-card p {
-        font-size: 0.92rem;
+    .workflow-step p {
+        font-size: 0.88rem;
         color: var(--text-muted);
         line-height: 1.6;
     }
 
-    /* Genre Tags Section */
-    .genres-section {
-        padding: 3rem 0 4rem;
-        background: var(--bg-subtle);
-        border-radius: var(--radius-xl);
-        margin: 2rem 0;
+    /* Genre Cloud */
+    .genres-band {
+        padding: 3.5rem 0;
         text-align: center;
     }
 
@@ -223,19 +292,18 @@
         flex-wrap: wrap;
         gap: 0.75rem;
         justify-content: center;
-        max-width: 780px;
-        margin: 1.5rem auto 0;
-        padding: 0 1rem;
+        max-width: 820px;
+        margin: 1.75rem auto 0;
     }
 
     .genre-tag-chip {
         display: inline-flex;
         align-items: center;
-        padding: 0.6rem 1.35rem;
+        padding: 0.55rem 1.25rem;
         background: var(--bg-surface-elevated);
         border: 1px solid var(--border-subtle);
         border-radius: var(--radius-full);
-        font-size: 0.92rem;
+        font-size: 0.9rem;
         font-weight: 600;
         color: var(--text-main);
         text-decoration: none;
@@ -248,103 +316,115 @@
         color: #FFFFFF !important;
         border-color: var(--accent-primary);
         transform: translateY(-2px);
-        box-shadow: var(--shadow-sm);
     }
 
-    @media (max-width: 900px) {
-        .hero-grid {
-            grid-template-columns: 1fr;
-            text-align: center;
-        }
+    @media (max-width: 960px) {
+        .hero-grid { grid-template-columns: 1fr; }
+        .hero-title { font-size: 2.5rem; }
+        .tiers-grid, .workflow-grid { grid-template-columns: repeat(2, 1fr); }
+    }
 
-        .hero-title {
-            font-size: 2.5rem;
-        }
-
-        .hero-subtitle {
-            margin: 0 auto 1.75rem;
-        }
-
-        .hero-search-box {
-            margin: 0 auto 1.5rem;
-        }
-
-        .stats-grid {
-            grid-template-columns: repeat(2, 1fr);
-            gap: 2rem;
-        }
-
-        .features-grid {
-            grid-template-columns: 1fr;
-        }
+    @media (max-width: 600px) {
+        .tiers-grid, .workflow-grid { grid-template-columns: 1fr; }
+        .showcase-covers { grid-template-columns: repeat(3, 1fr); gap: 0.5rem; }
     }
 </style>
 {% endblock %}
 
 {% block content %}
-<!-- Hero Section -->
+<!-- Editorial Hero Section -->
 <section class="home-hero">
     <div class="page-container">
         <div class="hero-grid">
-            <div class="hero-text-content">
-                <span class="hero-badge">🍯 Warm Literary Sanctuary</span>
+            <div>
+                <span class="hero-eyebrow">🍯 Smart Book Rental &amp; AI Recommendations</span>
                 <h1 class="hero-title">
-                    Discover, rent, & cherish books in our <em>cozy hive</em>.
+                    Read more, return on time, &amp; unlock <em>real discounts</em>.
                 </h1>
                 <p class="hero-subtitle">
-                    Immerse yourself in over {{ total_books }} handpicked stories and scholarly treasures. Flexible rentals, verified community reviews, and effortless returns designed for genuine readers.
+                    Explore {{ total_books }}+ curated titles, track your personal wishlist, get AI-powered book recommendations, and build your Customer Reliability Score to save up to 20% on every rental.
                 </p>
 
-                <!-- Search form directly linked to catalogue -->
-                <form action="{% url 'book_list' %}" method="get" class="hero-search-box">
+                <form action="{% url 'book_list' %}" method="get" class="hero-search-bar">
+                    <span style="color: var(--accent-primary);">🔍</span>
                     <input type="text" name="q" placeholder="Search by title, author, or genre..." aria-label="Search books">
-                    <button type="submit" class="btn-warm btn-warm-primary btn-warm-sm">Explore Books</button>
+                    <button type="submit" class="btn-warm btn-warm-primary btn-warm-sm">Search</button>
                 </form>
 
-                <div style="display: flex; gap: 0.85rem; align-items: center; flex-wrap: wrap;">
+                <div class="hero-actions">
                     <a href="{% url 'book_list' %}" class="btn-warm btn-warm-primary btn-warm-lg">Browse Catalogue &rarr;</a>
-                    {% if not user.is_authenticated %}
-                        <a href="{% url 'signup' %}" class="btn-warm btn-warm-secondary btn-warm-lg">Join BookHive</a>
+                    {% if user.is_authenticated %}
+                        <a href="{% url 'my_library' %}" class="btn-warm btn-warm-secondary btn-warm-lg">My Library</a>
+                    {% else %}
+                        <a href="{% url 'signup' %}" class="btn-warm btn-warm-secondary btn-warm-lg">Join Free</a>
                     {% endif %}
                 </div>
             </div>
 
-            <!-- Hero Visual Highlight -->
-            <div class="hero-visual-card">
-                <div style="font-size: 3.5rem; margin-bottom: 0.75rem;">📚</div>
-                <h3 style="font-family: var(--font-serif); font-size: 1.5rem; margin-bottom: 0.5rem;">Curated for Your Soul</h3>
-                <p style="font-size: 0.92rem; color: var(--text-muted); max-width: 320px;">
-                    Hand-inspected editions, high reader ratings, and low daily rental fees from ₹50.
-                </p>
+            <!-- Live Book Showcase Card -->
+            <div class="hero-showcase">
+                <div style="display: flex; justify-content: space-between; align-items: center; margin-bottom: 1.15rem;">
+                    <span style="font-family: var(--font-serif); font-size: 1.15rem; font-weight: 700;">Top Rated Picks</span>
+                    <span class="badge-warm badge-genre">{{ total_books }}+ Titles</span>
+                </div>
 
-                <div class="hero-floating-quote">
-                    “A reader lives a thousand lives before he dies. The man who never reads lives only one.”
-                    <div style="font-weight: 700; color: var(--accent-primary); margin-top: 0.4rem; font-style: normal; font-size: 0.8rem;">— George R.R. Martin</div>
+                {% if featured_books %}
+                <div class="showcase-covers">
+                    {% for book in featured_books|slice:":3" %}
+                    <a href="{% url 'book_detail' book.pk %}" class="showcase-book-tile">
+                        {% if book.cover_url %}
+                            <img src="{{ book.cover_url }}" alt="{{ book.title }}" loading="lazy">
+                        {% else %}
+                            <div style="height: 125px; display: flex; align-items: center; justify-content: center; font-size: 2.2rem;">📖</div>
+                        {% endif %}
+                        <div class="showcase-book-title">{{ book.title }}</div>
+                        <div class="showcase-book-price">₹{{ book.rental_price }}</div>
+                    </a>
+                    {% endfor %}
+                </div>
+                {% endif %}
+
+                <div class="showcase-highlight-bar">
+                    <div>
+                        <div style="font-weight: 700; font-size: 0.92rem; color: var(--text-main);">🛡️ Reliability-Based Discounts</div>
+                        <div style="font-size: 0.8rem; color: var(--text-muted);">On-time returns raise your score &amp; lower rental fees automatically.</div>
+                    </div>
+                    <span class="badge-warm badge-success" style="flex-shrink: 0;">Up to 20% Off</span>
                 </div>
             </div>
         </div>
     </div>
 </section>
 
-<!-- Stats Ribbon -->
-<section class="stats-section">
+<!-- Reliability & Discount Tiers -->
+<section class="tiers-strip">
     <div class="page-container">
-        <div class="stats-grid">
-            <div class="stat-card">
-                <div class="stat-number">{{ total_books }}+</div>
-                <div class="stat-label">Curated Titles Available</div>
+        <div class="section-header-row" style="margin-bottom: 1.75rem;">
+            <div>
+                <h2>Rewarding Responsible Readers</h2>
+                <p>Your Customer Reliability Score acts like a reading credit score — return on time to climb tiers.</p>
             </div>
-            <div class="stat-card">
-                <div class="stat-number">₹50</div>
-                <div class="stat-label">Accessible Starting Rental</div>
+        </div>
+        <div class="tiers-grid">
+            <div class="tier-card">
+                <span class="badge-warm" style="background: var(--bg-subtle); color: var(--text-muted);">New Reader</span>
+                <div class="tier-discount-big">0%</div>
+                <div style="font-size: 0.84rem; color: var(--text-muted);">Score below 50</div>
             </div>
-            <div class="stat-card">
-                <div class="stat-number">4.8 ★</div>
-                <div class="stat-label">Average Reader Rating</div>
+            <div class="tier-card">
+                <span class="badge-warm badge-genre">Bronze Tier</span>
+                <div class="tier-discount-big">5% Off</div>
+                <div style="font-size: 0.84rem; color: var(--text-muted);">Reliability Score 50+</div>
             </div>
-            <div class="stat-card">
-                <div class="stat-number">100%</div>
-                <div class="stat-label">On-Time Return Guarantee</div>
+            <div class="tier-card">
+                <span class="badge-warm" style="background: #F1F5F9; color: #475569; border: 1px solid #CBD5E1;">Silver Tier</span>
+                <div class="tier-discount-big">10% Off</div>
+                <div style="font-size: 0.84rem; color: var(--text-muted);">Reliability Score 65+</div>
+            </div>
+            <div class="tier-card featured-tier">
+                <span class="badge-warm badge-rating">Gold Tier</span>
+                <div class="tier-discount-big">20% Off</div>
+                <div style="font-size: 0.84rem; color: var(--text-muted);">Reliability Score 80+</div>
             </div>
         </div>
     </div>
@@ -354,9 +434,12 @@
 {% if featured_books %}
 <section style="padding: 4.5rem 0;">
     <div class="page-container">
-        <div class="section-header">
-            <h2>Highest-Rated in the Hive</h2>
-            <p>Community favourites and critically acclaimed masterpieces ready for your reading nook.</p>
+        <div class="section-header-row">
+            <div>
+                <h2>Highest-Rated in the Hive</h2>
+                <p>Community favourites and critically acclaimed titles ready to rent.</p>
+            </div>
+            <a href="{% url 'book_list' %}" class="btn-warm btn-warm-outline">View Full Catalogue &rarr;</a>
         </div>
 
         <div class="book-grid">
@@ -368,7 +451,6 @@
                     {% else %}
                         <div style="font-size: 3rem;">📖</div>
                     {% endif %}
-                    
                     {% if book.stock > 2 %}
                         <span class="book-stock-badge in-stock">In Stock ({{ book.stock }})</span>
                     {% elif book.stock > 0 %}
@@ -386,12 +468,18 @@
                     <p class="book-card-author">by {{ book.authors|default:"Unknown Author" }}</p>
 
                     <div class="book-card-meta">
-                        <div class="book-rating" title="Goodreads Rating">
-                            ⭐ {{ book.goodreads_rating|default:"4.0" }}
-                        </div>
+                        <div class="book-rating" title="Goodreads Rating">⭐ {{ book.goodreads_rating|default:"4.0" }}</div>
                         <div class="book-price-tag">
-                            <span class="book-price-amount">₹{{ book.rental_price }}</span>
-                            <span class="book-price-period">per rental</span>
+                            {% with d_pct=user|user_discount_pct %}
+                                {% if d_pct > 0 %}
+                                    <span class="book-price-amount">₹{{ book.rental_price|discounted_price:user }}</span>
+                                    <span style="font-size: 0.78rem; color: var(--text-light); text-decoration: line-through; margin-left: 0.2rem;">₹{{ book.rental_price }}</span>
+                                    <span class="book-price-period" style="color: var(--status-success); font-weight: 700;">{{ d_pct }}% off</span>
+                                {% else %}
+                                    <span class="book-price-amount">₹{{ book.rental_price }}</span>
+                                    <span class="book-price-period">per 14 days</span>
+                                {% endif %}
+                            {% endwith %}
                         </div>
                     </div>
 
@@ -402,21 +490,49 @@
             </div>
             {% endfor %}
         </div>
-
-        <div style="text-align: center; margin-top: 3rem;">
-            <a href="{% url 'book_list' %}" class="btn-warm btn-warm-primary btn-warm-lg">Explore Full Catalogue ({{ total_books }} Books) &rarr;</a>
-        </div>
     </div>
 </section>
 {% endif %}
 
-<!-- Popular Genres Discovery Section -->
-{% if genres %}
-<section class="page-container">
-    <div class="genres-section">
-        <h2 style="font-family: var(--font-serif); font-size: 1.85rem; color: var(--text-main); margin-bottom: 0.5rem;">Explore by Literary Genre</h2>
-        <p style="color: var(--text-muted); font-size: 0.95rem;">Jump directly into the shelves that match your current mood</p>
+<!-- How BookHive Works -->
+<section class="workflow-section">
+    <div class="page-container">
+        <div style="text-align: center; max-width: 600px; margin: 0 auto;">
+            <h2 style="font-family: var(--font-serif); font-size: 2rem;">How BookHive Works</h2>
+            <p style="color: var(--text-muted); margin-top: 0.4rem;">A seamless digital workflow from discovery to personalised recommendations.</p>
+        </div>
 
+        <div class="workflow-grid">
+            <div class="workflow-step">
+                <div class="workflow-num">1</div>
+                <h4>Smart Search &amp; Wishlist</h4>
+                <p>Filter books by title, author, or genre and save your next reads to your personal wishlist.</p>
+            </div>
+            <div class="workflow-step">
+                <div class="workflow-num">2</div>
+                <h4>Rent with Auto-Discount</h4>
+                <p>Your current reliability tier discount is applied automatically at checkout for a 14-day window.</p>
+            </div>
+            <div class="workflow-step">
+                <div class="workflow-num">3</div>
+                <h4>Return &amp; Boost Score</h4>
+                <p>Return books on or before the due date to raise your reliability score and unlock higher tiers.</p>
+            </div>
+            <div class="workflow-step">
+                <div class="workflow-num">4</div>
+                <h4>Rate &amp; Get AI Picks</h4>
+                <p>Review books you've read and discover similar titles powered by TF-IDF &amp; cosine similarity.</p>
+            </div>
+        </div>
+    </div>
+</section>
+
+<!-- Genre Discovery -->
+{% if genres %}
+<section class="genres-band">
+    <div class="page-container">
+        <h2 style="font-family: var(--font-serif); font-size: 1.9rem;">Explore by Genre</h2>
+        <p style="color: var(--text-muted); font-size: 0.95rem; margin-top: 0.35rem;">Jump straight to the shelves that match your mood.</p>
         <div class="genre-tag-cloud">
             <a href="{% url 'book_list' %}" class="genre-tag-chip">🌟 All Genres</a>
             {% for g in genres %}
@@ -426,32 +542,4 @@
     </div>
 </section>
 {% endif %}
-
-<!-- Features / Value Proposition -->
-<section class="features-section">
-    <div class="page-container">
-        <div class="section-header">
-            <h2>Why Readers Love BookHive</h2>
-            <p>Thoughtfully designed for avid bookworms and casual story-lovers alike.</p>
-        </div>
-
-        <div class="features-grid">
-            <div class="feature-card">
-                <div class="feature-icon-bubble">📚</div>
-                <h4>Curated Book Selection</h4>
-                <p>Hundreds of meticulously selected titles across fiction, non-fiction, memoirs, and academic disciplines.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon-bubble">💸</div>
-                <h4>Pocket-Friendly Rentals</h4>
-                <p>Read without committing to the full purchase price. Affordable rental periods beginning at just ₹50.</p>
-            </div>
-            <div class="feature-card">
-                <div class="feature-icon-bubble">🛡️</div>
-                <h4>Reader Reliability Score</h4>
-                <p>Build your community reputation with on-time returns to unlock extended rentals and priority book holds.</p>
-            </div>
-        </div>
-    </div>
-</section>
 {% endblock %}
